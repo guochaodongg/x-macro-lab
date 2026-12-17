@@ -1698,7 +1698,7 @@
     if (gam.source === 'builtin') {
       gamApplyBuiltin(gam.key || $('#gam-curve').value || 'GammaBT1886');
     } else {
-      $('#gam-status').textContent = '自定义模式：请选择测量数据 Excel 文件' +
+      $('#gam-status').textContent = '自定义模式：请选择测量数据 Excel / CSV 文件' +
         (gam.name1 ? '（当前已加载 ' + gam.name1 + '）' : '') + '，然后点击「生成图表」。';
     }
   }
@@ -1798,6 +1798,18 @@
     gamChip(parts.length ? parts.join(' ｜ ') : '未选择文件');
   }
 
+  /* .xlsx / .xlsm -> OOXML reader; .csv (or non-ZIP payload) -> CSV reader */
+  function gamParseWorkbook(bytes, name) {
+    if (/\.xls$/i.test(name)) throw new Error('不支持 .xls 老二进制格式，请另存为 .xlsx 或 .csv');
+    var isZip = bytes.length > 1 && bytes[0] === 0x50 && bytes[1] === 0x4B;
+    var wantsCsv = /\.csv$/i.test(name);
+    if (wantsCsv || !isZip) {
+      if (!window.CSVLite) throw new Error('未加载 CSV 解析器');
+      return { wb: window.CSVLite.parse(bytes), kind: 'csv' };
+    }
+    return { wb: window.XLSXLite.parse(bytes), kind: 'xlsx' };
+  }
+
   function gamRead(input, which) {
     var file = input.files && input.files[0];
     if (!file) return;
@@ -1808,11 +1820,15 @@
     var fr = new FileReader();
     fr.onload = function () {
       try {
-        var wb = window.XLSXLite.parse(new Uint8Array(fr.result));
+        var parsed = gamParseWorkbook(new Uint8Array(fr.result), file.name);
+        var wb = parsed.wb;
         if (which === 1) { gam.wb1 = wb; gam.name1 = file.name; }
         else { gam.wb2 = wb; gam.name2 = file.name; }
         gamFileChip();
-        $('#gam-status').textContent = '已加载: ' + file.name + '（工作表: ' + wb.sheetNames.join(', ') + '）';
+        var sh0 = wb.sheet(0);
+        $('#gam-status').textContent = '已加载: ' + file.name + '（' +
+          (parsed.kind === 'csv' ? 'CSV 文本，' + sh0.maxRow + ' 行 × ' + sh0.maxCol + ' 列'
+            : '工作表: ' + wb.sheetNames.join(', ')) + '）';
         if (gam.wb1) gamRun();
       } catch (ex) {
         $('#gam-status').textContent = '解析 ' + file.name + ' 失败: ' + ex.message;
@@ -1842,7 +1858,7 @@
   function gamRun() {
     if (gam.source === 'builtin' && !gam.wb1) { gamApplyBuiltin(gam.key || $('#gam-curve').value); return; }
     if (!gam.wb1) {
-      $('#gam-status').textContent = '请先选择测量数据 Excel 文件，或把「数据来源」切回内置测量数据。';
+      $('#gam-status').textContent = '请先选择测量数据 Excel / CSV 文件，或把「数据来源」切回内置测量数据。';
       return;
     }
     var curveName = $('#gam-curve').value;

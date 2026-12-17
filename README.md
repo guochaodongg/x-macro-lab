@@ -34,7 +34,7 @@
 |  | **学习 EDID** | 8 节速成课：EDID 是什么、基础块字节地图、四种描述符、18 字节 DTD 逐字节解释、CEA-861 与 DisplayID、CVT/GTF 原理、常见坑、参考资料 |
 |  | **工具箱** | 面向「拿到一份 EDID 要逐字节排查」场景的**字节网格编辑器**：按 EDID 结构分区着色（基础块 10 区 + CTA / DisplayID 扩展块分区），点击定位到字段、方向键导航、**直接键入十六进制改写字节**（先高半字节后低半字节）、Backspace 置零，**每次改动后所有块的校验和自动重算**；配套**字段说明**（位域逐项解释）、**概要**、**五步新建向导**（接口 / 厂商 / 显示参数 / 时序 / CEA，时序用 CVT 算法算，与 Timing 页同源）、**8 个预置模板**，以及 BIN / Intel HEX / DAT / TXT 四种导出格式；对公开工具 INFINIDISPLY EDID Toolkit 的功能规格做独立实现并修正其若干与规范不符的字节拼装 |
 |  | **字段详解** | 逐字段拆解 EDID 的**功能 / 如何设置（字节偏移 + 位域）/ 设置后系统实现的功能 / 要求硬件支持什么**四个维度：覆盖 128 字节基础块（固定头、厂商 PNP、产品、序列号、制造日期、版本、扩展块数、校验和、视频输入、屏幕尺寸、Gamma、特性位、色度坐标、既定与标准时序、DTD、0xFC/0xFF/0xFD 描述符）、CTA-861 扩展（头部全局能力、视频 / 音频 / 扬声器 / 视频能力 / 色度 / YCbCr420 数据块）、HDMI 数据块（HDMI VSDB 深彩与 TMDS、HDR 静态元数据、AMD FreeSync）与 HDMI 2.1 HF-VSDB（SCDC / FRL / ALLM / VRR / FVA / DSC），以及 DisplayID 扩展头与数据类型块；可按「基础块 / CTA-861 / HDMI 数据块 / DisplayID」筛选，带粘性目录与卡片展开/收起，纯数据驱动（`EDIDFieldsData`）与渲染层（`EDIDFieldsUI`）分离 |
-| **PQ** | **伽马验证** | 读取 CA410 色温仪测量数据与灰阶占比表（.xlsx，浏览器本地解析，自研 ZIP / OOXML 读取器），按所选 Gamma 曲线（GammaBT1886 / 1.8 / 2.0 / 2.2 / 2.4 / 2.6）的占比映射生成参考曲线（峰值亮度 × 灰阶占比）、白点一致性（Wx / Wy）图表，并计算平均 Gamma（对数回归，与目标值偏差 ±0.05 内标绿）；可导出 PNG。**内置 6 组实测数据集**（`data/` 内，默认载入 BT1886），切换曲线即自动重绘对应图表，也支持上传自己的 .xlsx |
+| **PQ** | **伽马验证** | 读取 CA410 色温仪测量数据与灰阶占比表（.xlsx 或 .csv，浏览器本地解析，自研 ZIP / OOXML 与 CSV 读取器），按所选 Gamma 曲线（GammaBT1886 / 1.8 / 2.0 / 2.2 / 2.4 / 2.6）的占比映射生成参考曲线（峰值亮度 × 灰阶占比）、白点一致性（Wx / Wy）图表，并计算平均 Gamma（对数回归，与目标值偏差 ±0.05 内标绿）；可导出 PNG。**内置 6 组实测数据集**（`data/` 内，默认载入 BT1886），切换曲线即自动重绘对应图表，也支持上传自己的 .xlsx / .csv |
 |  | **色彩空间** | CIE 1931 / CIE 1976 色彩空间分析与转换（对标 CIE Color Space Analyzer，纯前端）：**XYZ / xyY / CCT / 设备 RGB 与 HEX / Lab / Luv（含 LCH）六组坐标互为输入输出**，改任一组其余五组即时算出；六种参考白点（A / C / D50 / D55 / D65 / E）、六种 RGB 空间（sRGB / AdobeRGB / Display P3 / Rec.709 / Rec.2020 / ProPhoto）、四套色度适应模型（Bradford / Von Kries / XYZ Scaling / 不换算）可自由组合，含传递函数解码 / 编码与矩阵推导。**色度图可在 CIE 1931 xy 与 CIE 1976 u′v′（均匀色度标尺，横纵严格等比）之间切换**，同一份色度数据两种投影，均可**点击 / 拖动取点**（内联 SVG，无外部资源）：背景是该色度下 sRGB 能达到的最饱和亮度（6px 网格 + 光谱轨迹裁剪），叠加当前 RGB 空间色域三角形、黑体轨迹与波长刻度；光谱轨迹用 Catmull-Rom 样条细分成密折线，边缘平滑；越出色域给出提示，并同时算出 **McCamy 色温与 Duv**、设备 RGB 值与 HEX 色样 |
 | **DDC/CI** | **DDC/CI 控制** | 像 MCCS 工具那样直接读写显示器 VCP 特性：连接本地桥接后列出物理显示器、读/写任意 VCP 码（亮度 / 对比度 / 输入源 / 电源模式…）、扫描常用码、读取并解析显示器 capabilities 字符串；离线也有**报文构建器**（逐字节字段解释 + 校验和核对 + 等价 `ddcutil` / `i2ctransfer` / PowerShell / curl 命令）和 **182 条 VCP 码参考表**（中英文名、类型 C/NC/CNC/T、读写权限、分组、枚举值含义） |
 | **串口调试** | **串口调试** | 两种**可识别的界面模式**：**普通模式**（发送区 + 接收区，接收视图可选 文本 / HEX / HEXDUMP，带时间戳与收发记录）与**终端模式**（提示符 + 命令行 + 闪烁光标，按真实终端语义解释 CR/LF/BS/TAB）。**切到本页即自动枚举已连接的 COM 口**（含友好名与 VID/PID，并自动选回上次用过的口）；波特率 300–2000000、5–8 数据位、五种校验、1 / 1.5 / 2 位停止位、三种流控、DTR/RTS、编码、行结尾、定时发送、常用指令预设（AT / SCPI / 控制字符）；普通模式会**嗅探内容**（命中 ANSI 转义、裸 CR、BEL、BS、FF 即提示切到终端模式）。两种传输方式：**本地桥接**（列全部 COM 口，`file://` 可用）与 **Web Serial**（零安装，仅 https/localhost） |
@@ -74,6 +74,7 @@ x-macro-lab/
 │   ├── edid-fields-ui.js   # 字段详解渲染层：英雄区、分组筛选、粘性目录、字段卡片与展开/收起（数据驱动）
 │   ├── zip-lite.js         # 纯 JS ZIP 读取（stored + deflate 解压，自研 inflate）
 │   ├── xlsx-lite.js        # 纯 JS .xlsx（OOXML）解析：工作表 / sharedStrings / 单元格
+│   ├── csv-lite.js         # 纯 JS .csv 解析：引号转义、分隔符探测、UTF-8/UTF-16/GB18030 解码
 │   ├── gamma.js            # 伽马验证逻辑（数据组装、平均 Gamma、SVG 折线图，无 DOM 依赖）
 │   ├── gamma-data.js       # 内置数据集（由 _ref/gen-gamma-data.js 从 data/*.xlsx 生成）
 │   ├── mccs-data.js        # MCCS VCP 码表（182 条）+ DDC/CI 操作码表，纯数据
@@ -104,7 +105,7 @@ x-macro-lab/
 └── README.md
 ```
 
-脚本按 `core → timing → vtc-data → video-timings → decoder → encoder → validator → report → zip-lite → xlsx-lite → gamma → gamma-data → mccs-data → mccs → serial-data → serial → blog-data → dsc-data → hdmi-data → dp-data → display-tech-compilation-data → adaptive-sync-cts-data → edp-data → gpu-matrix-data → fw-architecture-data → gpu-matrix-models-data → gpu-matrix-models-ui → blog → adult-data → adult → cie-data → cie → app` 的顺序加载，**顺序不能改**（都是普通 `<script>`，不是 ES module）。
+脚本按 `core → timing → vtc-data → video-timings → decoder → encoder → validator → report → zip-lite → xlsx-lite → csv-lite → gamma → gamma-data → mccs-data → mccs → serial-data → serial → blog-data → dsc-data → hdmi-data → dp-data → display-tech-compilation-data → adaptive-sync-cts-data → edp-data → gpu-matrix-data → fw-architecture-data → gpu-matrix-models-data → gpu-matrix-models-ui → blog → adult-data → adult → cie-data → cie → app` 的顺序加载，**顺序不能改**（都是普通 `<script>`，不是 ES module）。
 `dsc-data.js` / `hdmi-data.js` / `dp-data.js` / `display-tech-compilation-data.js` / `adaptive-sync-cts-data.js` / `edp-data.js` / `gpu-matrix-data.js` / `fw-architecture-data.js` 依赖 `blog-data.js` 先执行（它们把自己的那篇 `post` 追加进 `BLOGData.posts`），而 `blog.js` 只在渲染时才去读 `BLOGData`，所以它排在这些数据之后最稳妥。
 `gpu-matrix-models-data.js` / `gpu-matrix-models-ui.js` 是第八篇的**附带组件**，不往 `BLOGData.posts` 追加文章：
 前者只挂 `window.GPUMatrixModels` 纯数据，后者只挂 `window.GPUMatrixModelsUI`（`init` 才碰 DOM），
@@ -962,8 +963,8 @@ McCamy 是**近似**公式，色度一旦远离黑体轨迹（最典型的是光
 - 音频数据块最多 10 个描述符；标准时序最多 8 组；描述符固定 4 个槽位——这些都是 EDID 规范本身的限制。
 - 校验规则以 VESA 规范与 Linux `edid-decode` 的判定为参照，但个别厂商的“非标但可用”做法可能被报为警告，请结合实际情况判断。
 - **时序对比**页中 CEA-861 / DMT 列只覆盖标准表内收录的模式；表内个别条目（如 DMT 0x0F）在参考数据源中即不完整，会显示“—”。自定义模式只约束总消隐量与像素时钟，前后沿按 CVT-RB 布局确定性地分配。隔行模式下 CVT 系列显示场有效行数（规范定义），CEA-861 / DMT 显示整帧行数。
-- **伽马验证**页只读取每个工作簿的**第一个工作表**，仅支持 `.xlsx / .xlsm`（OOXML 格式，与 Python 版工具一致）；`.xls`（老二进制格式）不支持。平均 Gamma 的对数回归算法与内部 Python 版「Gamma Curve Verification Tool」逐点一致（含边界跳过规则），基准数据实测结果为 2.157。
-- **伽马验证的内置数据集**（`data/` 内 6 份 CA410 实测数据 + 1 份灰阶占比表）是定版样本：内置模式下行号只能在已提取的区间（测量 271-526 / 占比 2-257）内收窄，列号固定为 A/G/E/F、B~G；需要其它列或整表其他区间时请切到「自定义上传 .xlsx」。
+- **伽马验证**页对 `.xlsx / .xlsm` 只读取每个工作簿的**第一个工作表**（OOXML 格式，与 Python 版工具一致），也直接支持 `.csv`（读取为单工作表，列按 A、B、C… 对应，行号按文本行号，支持 UTF-8 / UTF-16 / GB18030 与逗号、分号、Tab 分隔）；`.xls`（老二进制格式）不支持。平均 Gamma 的对数回归算法与内部 Python 版「Gamma Curve Verification Tool」逐点一致（含边界跳过规则），基准数据实测结果为 2.157。
+- **伽马验证的内置数据集**（`data/` 内 6 份 CA410 实测数据 + 1 份灰阶占比表）是定版样本：内置模式下行号只能在已提取的区间（测量 271-526 / 占比 2-257）内收窄，列号固定为 A/G/E/F、B~G；需要其它列或整表其他区间时请切到「自定义上传 .xlsx / .csv」。
 
 - **DDC/CI 控制**页必须配合 `tools/` 下的本地桥接才能操作硬件：浏览器没有访问 I²C 总线的 API，`file://` 或 GitHub Pages 上只能使用报文构建器、码表与能力字符串解析。桥接监听在回环地址并带 CORS 头，只接受本机页面发起的请求；在公共网络中不要把它暴露到 `0.0.0.0`。
 - 显示器差异极大：capabilities 未声明某码不等于一定不支持（反之亦然，以实际读写结果为准）；`0xE0–0xFF` 是厂商自定义区间，同一个码在不同品牌含义完全不同。Windows 的 dxva2 路径只能寻址 `0x00–0xFF` 的单字节 VCP 码，`0xE2A002` 这类 24 位扩展码需要 `ddcutil`。实测本机 `DISPLAY1` 是虚拟显示器，能读 VCP 但读能力字符串会返回 `INVALID_MESSAGE_LENGTH`，属正常现象。
