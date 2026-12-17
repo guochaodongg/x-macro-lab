@@ -1662,6 +1662,7 @@
     $('#gam-file2').addEventListener('change', function () { gamRead(this, 2); });
     $('#gam-run').addEventListener('click', gamRun);
     $('#gam-save').addEventListener('click', gamSave);
+    $('#gam-tol').addEventListener('input', gamToleranceChange);
     ['gam-r1s', 'gam-r1e', 'gam-r2s', 'gam-r2e'].forEach(function (id) {
       $('#' + id).addEventListener('input', gamRangeChange);
     });
@@ -1921,17 +1922,38 @@
 
   /* ---------- shared rendering ---------- */
 
+  function gamTolerance() {
+    var raw = $('#gam-tol') ? $('#gam-tol').value.trim() : '';
+    if (raw === '') return 0.05;
+    var tol = Number(raw);
+    return (isFinite(tol) && tol >= 0) ? tol : null;
+  }
+
+  function gamToleranceChange() {
+    if (gam.last && gam.last.res) gamShowStats(gam.last.res, gam.last.curveName, gam.last.target);
+  }
+
   function gamShowStats(res, curveName, target) {
+    if (gam.last) { gam.last.curveName = curveName; gam.last.target = target; }
     var avg = GAMMA.avgGamma(res.xs, res.ys);
     var el = $('#gam-gamma');
     if (avg === null) {
       el.textContent = 'Avg γ: N/A';
       el.style.color = 'var(--text)';
+      el.title = '';
       return null;
     }
     el.textContent = 'Avg γ: ' + avg.toFixed(3) + (target != null ? '，Ideal γ: ' + target.toFixed(1) : '');
-    var LIMIT = 0.05;
-    el.style.color = (target != null && Math.abs(avg - target) <= LIMIT) ? 'var(--ok)' : 'var(--err)';
+    var tol = gamTolerance();
+    if (target == null || tol === null) {
+      el.style.color = 'var(--text)';
+      el.title = tol === null ? '误差阈值无效：请输入不小于 0 的数值' : '';
+    } else {
+      var diff = Math.abs(avg - target);
+      el.style.color = diff <= tol ? 'var(--ok)' : 'var(--err)';
+      el.title = '误差 |' + avg.toFixed(3) + ' − ' + target.toFixed(1) + '| = ' + diff.toFixed(3) +
+        (diff <= tol ? ' ≤ ' : ' > ') + tol + (diff <= tol ? '（在误差以内）' : '（超出误差）');
+    }
     return avg;
   }
 
